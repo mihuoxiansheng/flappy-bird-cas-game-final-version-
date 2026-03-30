@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAS Flappy Bird Game</title>
+  <style>
+    :root {
+      --bg1: #87d7ff;
+      --bg2: #e8f8ff;
+      --green: #2f8f4f;
+      --pipe: #2ca65a;
+      --pipe-dark: #1f7a41;
+      --yellow: #ffd34d;
+      --white: #ffffff;
+      --shadow: rgba(0, 0, 0, 0.18);
+      --text: #183153;
+      --danger: #d84545;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at top, #f8feff 0%, #ddf4ff 35%, #b2e4ff 100%);
+      font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+    }
+
+    .game-wrap {
+      width: min(94vw, 960px);
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel, .side {
+      background: rgba(255,255,255,0.72);
+      border: 1px solid rgba(255,255,255,0.9);
+      box-shadow: 0 16px 32px var(--shadow);
+      backdrop-filter: blur(8px);
+      border-radius: 22px;
+    }
+
+    .panel {
+      padding: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.9);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    }
+
+    canvas {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: block;
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--bg1), var(--bg2));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7);
+      cursor: pointer;
+    }
+
+    .side {
+      padding: 18px 16px;
+    }
+
+    .side h2 {
+      font-size: 18px;
+      margin: 0 0 14px 0;
+    }
+
+    .side p, .side li {
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .side ul {
+      padding-left: 18px;
+      margin: 0 0 14px 0;
+    }
+
+    .action-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      background: linear-gradient(180deg, #2f8f4f, #267342);
+      color: white;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(47,143,79,0.28);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+
+    .secondary {
+      background: linear-gradient(180deg, #ffffff, #eef6ff);
+      color: var(--text);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.10);
+      border: 1px solid rgba(24,49,83,0.08);
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(24,49,83,0.15);
+      color: #44607d;
+    }
+
+    @media (max-width: 860px) {
+      .game-wrap {
+        grid-template-columns: 1fr;
+      }
+      .side {
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <div class="panel">
+      <div class="topbar">
+        <div class="title">Flappy Bird - CAS Project Demo</div>
+        <div class="badges">
+          <div class="badge">当前分数: <span id="scoreText">0.0</span></div>
+          <div class="badge">最高分: <span id="bestText">0.0</span></div>
+          <div class="badge">状态: <span id="stateText">未开始</span></div>
+        </div>
+      </div>
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Flappy Bird Game"></canvas>
+    </div>
+
+    <aside class="side">
+      <h2>玩法说明</h2>
+      <ul>
+        <li>点击鼠标左键，或按空格键，小鸟会向上飞。</li>
+        <li>不点击时，小鸟会自然下降。</li>
+        <li>上下障碍物会不断出现，需要及时躲避。</li>
+        <li>分数按存活时间计算，活得越久分越高。</li>
+      </ul>
+
+      <div class="action-group">
+        <button id="startBtn">开始游戏</button>
+        <button id="restartBtn" class="secondary">重新开始</button>
+      </div>
+
+      <div class="footer-note">
+        这个网页是单文件版本。下载后直接用 Google Chrome 打开即可运行。
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreText = document.getElementById('scoreText');
+    const bestText = document.getElementById('bestText');
+    const stateText = document.getElementById('stateText');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const GAME = {
+      width: canvas.width,
+      height: canvas.height,
+      groundHeight: 72,
+      gravity: 0.42,
+      flapStrength: -7.2,
+      pipeSpeed: 3.2,
+      pipeGap: 170,
+      pipeWidth: 92,
+      pipeSpawnInterval: 1450,
+      scoreScale: 1000,
+      state: 'ready',
+      lastTime: 0,
+      spawnTimer: 0,
+      elapsed: 0,
+      best: Number(localStorage.getItem('cas_flappy_best') || 0),
+      clouds: []
+    };
+
+    const bird = {
+      x: 220,
+      y: 230,
+      r: 21,
+      velocity: 0,
+      rotation: 0
+    };
+
+    let pipes = [];
+    let particles = [];
+
+    function resetGame() {
+      bird.y = 230;
+      bird.velocity = 0;
+      bird.rotation = 0;
+      pipes = [];
+      particles = [];
+      GAME.spawnTimer = 0;
+      GAME.elapsed = 0;
+      GAME.lastTime = 0;
+      GAME.state = 'ready';
+      scoreText.textContent = '0.0';
+      stateText.textContent = '未开始';
+    }
+
+    function startGame() {
+      if (GAME.state === 'running') return;
+      if (GAME.state === 'gameover') {
+        resetGame();
+      }
+      GAME.state = 'running';
+      stateText.textContent = '进行中';
+    }
+
+    function flap() {
+      if (GAME.state === 'ready') startGame();
+      if (GAME.state !== 'running') return;
+      bird.velocity = GAME.flapStrength;
+      createBurst(bird.x - 12, bird.y + 6);
+    }
+
+    function gameOver() {
+      GAME.state = 'gameover';
+      stateText.textContent = '已结束';
+      if (GAME.elapsed > GAME.best) {
+        GAME.best = GAME.elapsed;
+        localStorage.setItem('cas_flappy_best', String(GAME.best));
+      }
+      bestText.textContent = GAME.best.toFixed(1);
+    }
+
+    function createClouds() {
+      GAME.clouds = [];
+      for (let i = 0; i < 6; i++) {
+        GAME.clouds.push({
+          x: Math.random() * GAME.width,
+          y: 40 + Math.random() * 160,
+          w: 90 + Math.random() * 80,
+          h: 30 + Math.random() * 28,
+          speed: 0.15 + Math.random() * 0.25
+        });
+      }
+    }
+
+    function createBurst(x, y) {
+      for (let i = 0; i < 7; i++) {
+        particles.push({
+          x,
+          y,
+          dx: -1.5 - Math.random() * 2.5,
+          dy: (Math.random() - 0.5) * 2.2,
+          life: 18 + Math.random() * 12,
+          size: 2 + Math.random() * 4
+        });
+      }
+    }
+
+    function spawnPipe() {
+      const topMargin = 60;
+      const bottomMargin = GAME.groundHeight + 50;
+      const maxTopHeight = GAME.height - bottomMargin - GAME.pipeGap;
+      const topHeight = topMargin + Math.random() * (maxTopHeight - topMargin);
+      pipes.push({
+        x: GAME.width + GAME.pipeWidth,
+        topHeight,
+        bottomY: topHeight + GAME.pipeGap,
+        width: GAME.pipeWidth
+      });
+    }
+
+    function update(dt) {
+      for (const cloud of GAME.clouds) {
+        cloud.x -= cloud.speed * dt * 0.06;
+        if (cloud.x + cloud.w < -20) {
+          cloud.x = GAME.width + 30;
+          cloud.y = 40 + Math.random() * 160;
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.dx;
+        p.y += p.dy;
+        p.life -= 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      if (GAME.state !== 'running') return;
+
+      GAME.elapsed += dt / GAME.scoreScale;
+      scoreText.textContent = GAME.elapsed.toFixed(1);
+
+      bird.velocity += GAME.gravity;
+      bird.y += bird.velocity;
+      bird.rotation = Math.max(-0.45, Math.min(1.2, bird.velocity / 10));
+
+      GAME.spawnTimer += dt;
+      if (GAME.spawnTimer >= GAME.pipeSpawnInterval) {
+        GAME.spawnTimer = 0;
+        spawnPipe();
+      }
+
+      for (let i = pipes.length - 1; i >= 0; i--) {
+        const pipe = pipes[i];
+        pipe.x -= GAME.pipeSpeed * dt * 0.06;
+        if (pipe.x + pipe.width < -10) pipes.splice(i, 1);
+      }
+
+      if (bird.y - bird.r <= 0) {
+        bird.y = bird.r;
+        gameOver();
+      }
+
+      if (bird.y + bird.r >= GAME.height - GAME.groundHeight) {
+        bird.y = GAME.height - GAME.groundHeight - bird.r;
+        gameOver();
+      }
+
+      for (const pipe of pipes) {
+        const withinX = bird.x + bird.r > pipe.x && bird.x - bird.r < pipe.x + pipe.width;
+        const hitTop = bird.y - bird.r < pipe.topHeight;
+        const hitBottom = bird.y + bird.r > pipe.bottomY;
+        if (withinX && (hitTop || hitBottom)) {
+          gameOver();
+          break;
+        }
+      }
+
+      if (GAME.elapsed > GAME.best) {
+        bestText.textContent = GAME.elapsed.toFixed(1);
+      }
+    }
+
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, GAME.height);
+      sky.addColorStop(0, '#86d7ff');
+      sky.addColorStop(1, '#eefbff');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, GAME.width, GAME.height);
+
+      for (const cloud of GAME.clouds) {
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.beginPath();
+        ctx.ellipse(cloud.x, cloud.y, cloud.w * 0.38, cloud.h * 0.52, 0, 0, Math.PI * 2);
+        ctx.ellipse(cloud.x + cloud.w * 0.22, cloud.y - 10, cloud.w * 0.3, cloud.h * 0.54, 0, 0, Math.PI * 2);
+        ctx.ellipse(cloud.x - cloud.w * 0.2, cloud.y - 6, cloud.w * 0.28, cloud.h * 0.48, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#9fe37f';
+      ctx.fillRect(0, GAME.height - GAME.groundHeight, GAME.width, GAME.groundHeight);
+      ctx.fillStyle = '#74c365';
+      for (let i = 0; i < GAME.width; i += 34) {
+        ctx.fillRect(i, GAME.height - GAME.groundHeight, 17, 10);
+      }
+
+      ctx.fillStyle = '#d9c287';
+      ctx.fillRect(0, GAME.height - 22, GAME.width, 22);
+    }
+
+    function drawPipe(pipe) {
+      ctx.fillStyle = '#1f7a41';
+      ctx.fillRect(pipe.x - 4, 0, pipe.width + 8, pipe.topHeight);
+      ctx.fillRect(pipe.x - 4, pipe.bottomY, pipe.width + 8, GAME.height - pipe.bottomY - GAME.groundHeight);
+
+      ctx.fillStyle = '#2ca65a';
+      ctx.fillRect(pipe.x, 0, pipe.width, pipe.topHeight);
+      ctx.fillRect(pipe.x, pipe.bottomY, pipe.width, GAME.height - pipe.bottomY - GAME.groundHeight);
+
+      ctx.fillStyle = '#48c977';
+      ctx.fillRect(pipe.x + 8, 0, 14, pipe.topHeight);
+      ctx.fillRect(pipe.x + 8, pipe.bottomY, 14, GAME.height - pipe.bottomY - GAME.groundHeight);
+
+      ctx.fillStyle = '#2f8f4f';
+      ctx.fillRect(pipe.x - 10, pipe.topHeight - 26, pipe.width + 20, 26);
+      ctx.fillRect(pipe.x - 10, pipe.bottomY, pipe.width + 20, 26);
+    }
+
+    function drawBird() {
+      ctx.save();
+      ctx.translate(bird.x, bird.y);
+      ctx.rotate(bird.rotation);
+
+      ctx.fillStyle = '#ffd34d';
+      ctx.beginPath();
+      ctx.arc(0, 0, bird.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffb600';
+      ctx.beginPath();
+      ctx.ellipse(-6, 8, 14, 8, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(7, -6, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1a1a1a';
+      ctx.beginPath();
+      ctx.arc(10, -6, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ff8a3c';
+      ctx.beginPath();
+      ctx.moveTo(20, 1);
+      ctx.lineTo(38, 8);
+      ctx.lineTo(20, 16);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f4c33b';
+      ctx.beginPath();
+      ctx.ellipse(-2, 5, 12, 8, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        ctx.fillStyle = `rgba(255, 208, 77, ${Math.max(0, p.life / 30)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawOverlay() {
+      if (GAME.state === 'running') return;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(0, 0, GAME.width, GAME.height);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      roundRect(ctx, GAME.width / 2 - 210, GAME.height / 2 - 92, 420, 184, 24, true);
+
+      ctx.fillStyle = '#183153';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 36px Arial';
+      ctx.fillText(GAME.state === 'ready' ? '点击开始游戏' : '游戏结束', GAME.width / 2, GAME.height / 2 - 24);
+
+      ctx.font = '20px Arial';
+      if (GAME.state === 'ready') {
+        ctx.fillText('鼠标点击或空格键控制小鸟上升', GAME.width / 2, GAME.height / 2 + 16);
+        ctx.fillText('避开障碍物，按存活时间得分', GAME.width / 2, GAME.height / 2 + 48);
+      } else {
+        ctx.fillText(`本次得分：${GAME.elapsed.toFixed(1)}`, GAME.width / 2, GAME.height / 2 + 10);
+        ctx.fillText('点击“重新开始”或直接点击画面再次挑战', GAME.width / 2, GAME.height / 2 + 46);
+      }
+      ctx.restore();
+    }
+
+    function roundRect(context, x, y, width, height, radius, fill) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.arcTo(x + width, y, x + width, y + height, radius);
+      context.arcTo(x + width, y + height, x, y + height, radius);
+      context.arcTo(x, y + height, x, y, radius);
+      context.arcTo(x, y, x + width, y, radius);
+      context.closePath();
+      if (fill) context.fill();
+    }
+
+    function render() {
+      drawBackground();
+      for (const pipe of pipes) drawPipe(pipe);
+      drawParticles();
+      drawBird();
+      drawOverlay();
+    }
+
+    function loop(timestamp) {
+      if (!GAME.lastTime) GAME.lastTime = timestamp;
+      const dt = Math.min(32, timestamp - GAME.lastTime);
+      GAME.lastTime = timestamp;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener('mousedown', () => {
+      if (GAME.state === 'gameover') {
+        resetGame();
+        startGame();
+        flap();
+        return;
+      }
+      flap();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (GAME.state === 'gameover') {
+          resetGame();
+          startGame();
+        }
+        flap();
+      }
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', () => {
+      resetGame();
+      startGame();
+    });
+
+    bestText.textContent = GAME.best.toFixed(1);
+    createClouds();
+    resetGame();
+    render();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
